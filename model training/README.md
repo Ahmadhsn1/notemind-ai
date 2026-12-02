@@ -32,3 +32,15 @@ dataset that reflects the notes and tags the app actually sees.
 The CSV format is `split,tag,text`. Use `train` or `test` for the split,
 and include each tag in both splits. The trainer rejects identical notes
 after tokenization to catch exact duplicates across the split.
+
+## Daily GitHub Actions run
+
+Once this workflow is on the default branch, GitHub retrains the model every
+day at 09:17 Pakistan time. Each run prints evaluation metrics in the
+Actions log. If the trainer, dataset, or metrics change, the workflow pushes
+one updated snapshot to `automation/model-training-results`. The snapshot
+contains metrics and hashes of the two training inputs. The trained weights
+stay in the runner's temporary directory.
+
+Use **Actions → Daily model training → Disable workflow** to pause the
+schedule. Re-enable it or use **Run workflow** to start a run manually.

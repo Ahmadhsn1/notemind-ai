@@ -1,0 +1,13 @@
+{
+  "inputs": {
+    "sample_notes.csv": "71667ced196cb027ced0c3c17e3a8717b951851049b463b248afe691843fbd6e",
+    "train.py": "fa2d785d835e371b6411b93c2a7751760c8eedbd3935f25291f8cf2cba11a681"
+  },
+  "metrics": {
+    "accuracy": 0.75,
+    "macro_f1": 0.7476190476190476,
+    "majority_accuracy": 0.25,
+    "test_notes": 12,
+    "train_notes": 16
+  }
+}

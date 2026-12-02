@@ -4,6 +4,12 @@ on:
   schedule:
     - cron: '17 4 * * *'
   workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/model-training.yml'
+      - 'model training/train.py'
+      - 'model training/sample_notes.csv'
 
 permissions:
   contents: write

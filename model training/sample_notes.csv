@@ -1,0 +1,29 @@
+split,tag,text
+train,engineering,Refactor the Express middleware before deploying the API
+train,engineering,The React component should reset form state on submit
+train,engineering,Add an index to MongoDB and measure API query latency
+train,engineering,Write a regression test for the token refresh endpoint
+test,engineering,The API deploy failed because the Express health check timed out
+test,engineering,Update React form validation and add a regression test
+test,engineering,Send the draft to QA for browser compatibility testing
+train,meetings,Schedule the kickoff meeting and send the agenda
+train,meetings,The team agreed to review the quarterly roadmap on Tuesday
+train,meetings,During the standup Sam volunteered to take the action item
+train,meetings,Capture meeting decisions and confirm owners before the next sync
+test,meetings,Send the meeting agenda before the team sync
+test,meetings,Record the roadmap decisions and action owners from standup
+test,meetings,Discuss candidate feedback with the hiring panel
+train,study,Review the lecture on standard deviation before the exam
+train,study,Create flashcards for the biology chapter on plant cells
+train,study,Practice homework problems on sorting algorithms for the quiz
+train,study,Summarize the textbook chapter and compare it with class notes
+test,study,Study the textbook chapter before the biology quiz
+test,study,Make flashcards from the lecture notes for the exam
+test,study,Read the assigned paper and underline unfamiliar terms
+train,personal,Buy groceries and pick up the laundry after work
+train,personal,Cook rice and vegetables for dinner on Sunday
+train,personal,Book a dentist appointment and renew the gym membership
+train,personal,Pay the electricity bill and clean the kitchen tomorrow
+test,personal,Pick up groceries for dinner and clean the kitchen
+test,personal,Renew the gym membership and book the dentist appointment
+test,personal,Pack an umbrella and water bottle for the weekend trip

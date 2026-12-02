@@ -1,0 +1,83 @@
+name: Daily model training
+
+on:
+  schedule:
+    - cron: '17 4 * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/model-training.yml'
+      - 'model training/train.py'
+      - 'model training/sample_notes.csv'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: daily-model-training
+  cancel-in-progress: false
+
+jobs:
+  evaluate:
+    if: github.ref_name == github.event.repository.default_branch
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      TRAINING_DIR: model training
+      REPORT_BRANCH: automation/model-training-results
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Train and evaluate the tag classifier
+        shell: bash
+        run: |
+          output="$RUNNER_TEMP/notemind-training"
+          python3 "$TRAINING_DIR/train.py" --output "$output"
+          python3 - "$TRAINING_DIR" "$output" <<'PY'
+          import hashlib
+          import json
+          import sys
+          from pathlib import Path
+
+          training, output = map(Path, sys.argv[1:])
+          metrics = json.loads((output / "metrics.json").read_text(encoding="utf-8"))
+          snapshot = {
+              "metrics": metrics,
+              "inputs": {
+                  name: hashlib.sha256((training / name).read_bytes()).hexdigest()
+                  for name in ("train.py", "sample_notes.csv")
+              },
+          }
+          (output / "latest.json").write_text(
+              json.dumps(snapshot, indent=2, sort_keys=True) + "\n",
+              encoding="utf-8",
+          )
+          PY
+
+      - name: Push an updated evaluation snapshot
+        shell: bash
+        run: |
+          output="$RUNNER_TEMP/notemind-training"
+          target="refs/heads/$REPORT_BRANCH"
+          remote_ref="$(git ls-remote origin "$target")"
+          if [[ -n "$remote_ref" ]]; then
+            git fetch --no-tags --depth=1 origin "$target"
+            git switch --detach FETCH_HEAD
+          fi
+
+          report="$TRAINING_DIR/results/latest.json"
+          mkdir -p "$(dirname "$report")"
+          cp "$output/latest.json" "$report"
+          git add -- "$report"
+          if git diff --cached --quiet; then
+            echo "Training completed. Evaluation snapshot is unchanged." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -m 'Update note tag classifier evaluation snapshot'
+          git push origin "HEAD:$target"
+          echo "Published evaluation snapshot to $REPORT_BRANCH." >> "$GITHUB_STEP_SUMMARY"

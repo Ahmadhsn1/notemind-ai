@@ -33,14 +33,46 @@ The CSV format is `split,tag,text`. Use `train` or `test` for the split,
 and include each tag in both splits. The trainer rejects identical notes
 after tokenization to catch exact duplicates across the split.
 
-## Daily GitHub Actions run
+## GitHub Actions schedule
 
-Once this workflow is on the default branch, GitHub retrains the model every
-day at 09:17 Pakistan time. Each run prints evaluation metrics in the
-Actions log. If the trainer, dataset, or metrics change, the workflow pushes
-one updated snapshot to `automation/model-training-results`. The snapshot
-contains metrics and hashes of the two training inputs. The trained weights
-stay in the runner's temporary directory.
+| Trigger | When | What happens |
+| --- | --- | --- |
+| Schedule | Daily at 09:17 Pakistan time (04:17 UTC) | Train and evaluate from the default branch |
+| Pull request or push to main | When the workflow or training folder changes | Validate the proposed or merged change |
+| Manual dispatch | When a maintainer selects **Run workflow** | Repeat the check on the selected ref |
 
-Use **Actions → Daily model training → Disable workflow** to pause the
-schedule. Re-enable it or use **Run workflow** to start a run manually.
+Each run uses Python 3.12 and the bundled synthetic dataset. Open the run's
+**Summary** to see the metrics. Download **notemind-training-evaluation** for
+the JSON report with the source commit, trigger, and training input hashes.
+The report expires after 30 days. The runner keeps the model weights
+temporarily. The workflow uses read-only repository access and publishes its
+reports through Actions.
+
+GitHub schedules can be delayed or dropped. In public repositories, scheduled
+workflows are disabled after 60 days without repository activity. If a run is
+missing, check the workflow status and use **Run workflow** to verify the
+pipeline. To pause scheduled evaluation, disable the workflow in Actions.
+
+## Training roadmap
+
+1. **After rollout.** Verify the first run on the default branch and the first
+   scheduled run. Compare the metrics with the table above and confirm that
+   the artifact contains only the evaluation report. Repeat runs with the same
+   inputs should yield the same metrics.
+2. **During the first week.** Review mislabeled and ambiguous examples, agree
+   on the tags and labeling rules, and identify a representative, authorized
+   corpus. Keep private notes, datasets, trained weights, and credentials out
+   of this public workflow and repository.
+3. **Once labeled data is ready.** Freeze a held-out set. Split related notes
+   by source or group to reduce leakage. Use a separate validation set for
+   tuning. Compare the candidate with the majority baseline and the existing
+   classifier on the same holdout. Record macro F1, per-tag precision and
+   recall, class counts, and common errors. Set acceptance criteria before
+   viewing the final test results.
+4. **After evaluation passes.** Consider a separate app-integration change.
+   Start with opt-in tag suggestions, keep the Gemini path available, and
+   document how to disable the new classifier. Require an explicit release
+   decision before shipping a candidate model.
+
+Dataset authorization, label review, and release approval require a maintainer.
+The scheduled workflow handles fitting, evaluation, and reporting automatically.

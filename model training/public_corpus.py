@@ -1,7 +1,6 @@
 """Train a reproducible Naive Bayes benchmark on either public intent corpus."""
 
 import argparse
-import io
 import json
 import tarfile
 from collections import Counter
@@ -35,7 +34,7 @@ def massive_rows(path):
         for member in archive:
             if not member.isfile() or not member.name.endswith(".jsonl"):
                 continue
-            with io.TextIOWrapper(archive.extractfile(member), encoding="utf-8") as stream:
+            with archive.extractfile(member) as stream:
                 for line in stream:
                     row = json.loads(line)
                     yield row["partition"], row["utt"], row["intent"]

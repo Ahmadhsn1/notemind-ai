@@ -1,0 +1,102 @@
+name: Public corpus training
+
+on:
+  schedule:
+    - cron: '37 4 9-22 12 *'
+  workflow_dispatch:
+    inputs:
+      campaign_day:
+        description: 'Experiment day (1–14)'
+        type: number
+        default: 1
+  pull_request:
+    paths:
+      - '.github/workflows/public-corpus-training.yml'
+      - 'model training/public_corpus.py'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/public-corpus-training.yml'
+      - 'model training/public_corpus.py'
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-latest
+    outputs:
+      day: ${{ steps.day.outputs.value }}
+    steps:
+      - id: day
+        shell: bash
+        env:
+          EVENT: ${{ github.event_name }}
+          MANUAL_DAY: ${{ inputs.campaign_day }}
+        run: |
+          python3 - <<'PY'
+          import os
+          from datetime import date, datetime, timedelta, timezone
+
+          event = os.environ["EVENT"]
+          day = 1
+          if event == "schedule":
+              now = datetime.now(timezone(timedelta(hours=5))).date()
+              day = (now - date(2026, 12, 9)).days + 1
+              if day not in range(1, 15):
+                  raise SystemExit(0)
+          elif event == "workflow_dispatch":
+              day = int(os.environ["MANUAL_DAY"] or 1)
+              if day not in range(1, 15):
+                  raise ValueError("Campaign day must be between 1 and 14")
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as handle:
+              print(f"value={day}", file=handle)
+          PY
+
+  train:
+    needs: plan
+    if: needs.plan.outputs.day != ''
+    strategy:
+      fail-fast: false
+      matrix:
+        dataset: [massive, clinc150]
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DATASET: ${{ matrix.dataset }}
+      DAY: ${{ needs.plan.outputs.day }}
+      MASSIVE_URL: https://amazon-massive-nlu-dataset.s3.amazonaws.com/amazon-massive-dataset-1.1.tar.gz
+      CLINC_URL: https://raw.githubusercontent.com/clinc/oos-eval/828f8093932c8fe6ca7936c3d2e52903b1c523de/data/data_full.json
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - run: python -m pip install scikit-learn==1.7.2 joblib==1.5.2
+
+      - name: Download, train, and evaluate
+        shell: bash
+        run: |
+          input="$RUNNER_TEMP/source-data"
+          url="$MASSIVE_URL"
+          if [[ "$DATASET" == "clinc150" ]]; then
+            url="$CLINC_URL"
+          fi
+          curl --fail --silent --show-error --location --retry 3 --max-time 300 "$url" -o "$input"
+          python 'model training/public_corpus.py' --dataset "$DATASET" \
+            --input "$input" --day "$DAY" --output "$RUNNER_TEMP/benchmark" \
+            | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload model and metrics
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.dataset }}-day-${{ needs.plan.outputs.day }}
+          path: |
+            ${{ runner.temp }}/benchmark/metrics.json
+            ${{ runner.temp }}/benchmark/model.joblib
+          if-no-files-found: error
+          retention-days: 30

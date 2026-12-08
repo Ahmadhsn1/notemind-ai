@@ -81,8 +81,8 @@ The scheduled workflow handles fitting, evaluation, and reporting automatically.
 
 A separate GitHub Actions workflow fits multinomial Naive Bayes intent
 classifiers using two public datasets. The classifiers predict dataset intent
-labels, such as calendar operations. The app's note topic tags still use the
-separate baseline above.
+labels, such as calendar operations. NoteMind's four-tag classifier is the
+separate experiment described above. The app's tagging pipeline is unaffected.
 
 | Dataset | Upstream source | Published scope |
 | --- | --- | --- |
@@ -101,7 +101,7 @@ Each day trains both datasets from scratch with that day's preset configuration.
 Days 1–7 use word unigrams and bigrams. Days 8–14 use character trigrams and
 four-grams. Each feature configuration cycles through seven smoothing values.
 Days 1–13 report validation results. Day 14 reports held-out test results for
-its predeclared configuration. It does not select a winner from prior runs.
+the configuration defined for that day.
 Use **Actions → Public corpus training → Run workflow** to retry a missed day
 by entering its campaign day. The date guard prevents future scheduled fitting
 outside the December 2026 campaign. Relevant pushes and pull requests run day 1.

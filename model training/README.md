@@ -76,3 +76,32 @@ pipeline. To pause scheduled evaluation, disable the workflow in Actions.
 
 Dataset authorization, label review, and release approval require a maintainer.
 The scheduled workflow handles fitting, evaluation, and reporting automatically.
+
+## Public intent benchmarks (December 2026)
+
+A separate GitHub Actions workflow fits multinomial Naive Bayes intent
+classifiers using two public datasets. The classifiers predict dataset intent
+labels, such as calendar operations. The app's note topic tags still use the
+separate baseline above.
+
+| Dataset | Upstream source | Published scope |
+| --- | --- | --- |
+| MASSIVE 1.1 | [Alexa AI / Amazon Science](https://github.com/alexa/massive), FitzGerald et al., [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | Over one million utterances across 52 languages |
+| CLINC150 | [Larson et al. / UCI Machine Learning Repository](https://doi.org/10.24432/C5MP58), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) | 23,700 language samples, including out-of-scope examples |
+
+CLINC150 uses the upstream in-scope partitions from a pinned revision. MASSIVE
+uses the versioned original data archive. The script normalizes text for exact
+deduplication and gives held-out splits precedence. Reports record source
+hashes, remaining row counts, accuracy, macro F1, and per-intent scores. Raw
+source data stays on the runner. Each successful run publishes its trained
+model and metrics as a 30-day Actions artifact.
+
+The campaign runs at 09:37 PKT (04:37 UTC) daily from December 9 to 22, 2026.
+Each day trains both datasets from scratch with that day's preset configuration.
+Days 1–7 use word unigrams and bigrams. Days 8–14 use character trigrams and
+four-grams. Each feature configuration cycles through seven smoothing values.
+Days 1–13 report validation results. Day 14 reports held-out test results for
+its predeclared configuration. It does not select a winner from prior runs.
+Use **Actions → Public corpus training → Run workflow** to retry a missed day
+by entering its campaign day. The date guard prevents future scheduled fitting
+outside the December 2026 campaign. Relevant pushes and pull requests run day 1.
